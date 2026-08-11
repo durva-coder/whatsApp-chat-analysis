@@ -2,12 +2,22 @@ import re
 import pandas as pd
 
 def preprocess(data):
-    pattern = '\d{1,2}/\d{1,2}/\d{2,4},\s\d{1,2}:\d{2}\s[ap]m\s-\s'
+    pattern = '\d{1,2}/\d{1,2}/\d{2,4},\s\d{1,2}:\d{2}(?:\s[aApP][mM])?\s-\s'
     messages = re.split(pattern, data)[1:]
     dates = re.findall(pattern, data)
+
     df = pd.DataFrame({'user_message': messages, 'message_date': dates})
     # convert message date type
-    df['message_date'] = pd.to_datetime(df['message_date'], format='%d/%m/%y, %I:%M %p - ')
+    # df['message_date'] = pd.to_datetime(df['message_date'], format='%d/%m/%y, %I:%M %p - ')
+    # Remove " - " from date
+    df['message_date'] = df['message_date'].str.replace(r'\s-\s$', '', regex=True)
+
+    # Handle mixed date/time formats
+    df['message_date'] = pd.to_datetime(
+        df['message_date'],
+        format='mixed',
+        errors='coerce'
+    )
 
     df.rename(columns={'message_date': 'date'}, inplace=True)
     # separate users and messages
